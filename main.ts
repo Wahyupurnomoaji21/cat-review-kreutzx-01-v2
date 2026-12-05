@@ -98,12 +98,18 @@ function run(): void {
   // The file holds the review and nothing else: no trailing newline.
   writeFileSync(target, REVIEW, "utf8");
 
-  // Prove the file on disk is byte-for-byte the review, then say so.
-  const onDisk = readFileSync(target, "utf8");
-  if (onDisk !== REVIEW) {
+  // Prove the file on disk is byte-for-byte the review: compare the
+  // raw bytes, and refuse a trailing newline even if the text still
+  // matches, since the gate counts characters, not lines.
+  const onDisk = readFileSync(target);
+  const expected = Buffer.from(REVIEW, "utf8");
+  if (!onDisk.equals(expected)) {
     throw new Error(`${target} does not match the review`);
   }
-  const bytes = Buffer.byteLength(REVIEW, "utf8");
+  if (onDisk.length > 0 && onDisk[onDisk.length - 1] === 0x0a) {
+    throw new Error(`${target} ends with a newline`);
+  }
+  const bytes = onDisk.length;
   console.log(
     `wrote ${countChars(REVIEW)}-char review (${bytes} bytes, one line) to ${target}`,
   );
